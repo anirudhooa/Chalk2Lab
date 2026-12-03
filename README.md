@@ -6,11 +6,11 @@ Built for **HackDays LPU (MLH Hack Days powered by Gemini)**.
 
 ### Demo Video & Pitch Slides
 
-- **60s Demo Video:** [Watch in Browser](https://anirudhooa.github.io/Chalk2Lab/docs/demo.html) · [Download MP4 (`docs/Chalk2Lab-Demo.mp4`)](docs/Chalk2Lab-Demo.mp4)
+- **60s Demo Video:** [Watch on YouTube](https://youtu.be/TR4Z87CF-Mg) · [Web Player](https://anirudhooa.github.io/Chalk2Lab/docs/demo.html) · [MP4 (`docs/Chalk2Lab-Demo.mp4`)](docs/Chalk2Lab-Demo.mp4)
 - **Pitch Slides:** [Pitch Deck PDF (`docs/Chalk2Lab-Slides.pdf`)](docs/Chalk2Lab-Slides.pdf) · [Interactive HTML Deck](https://anirudhooa.github.io/Chalk2Lab/docs/slides.html)
 - **Live App:** https://chalk2lab.amplify.app/
 
-[![Watch Chalk2Lab 60s Demo Video](docs/Chalk2Lab-Demo-Poster.jpg)](https://anirudhooa.github.io/Chalk2Lab/docs/demo.html)
+[![Watch Chalk2Lab 60s Demo Video](docs/Chalk2Lab-Demo-Poster.jpg)](https://youtu.be/TR4Z87CF-Mg)
 
 ---
 
