@@ -3,10 +3,15 @@ import {
   useState,
   type ChangeEvent,
   type DragEvent,
+  type FormEvent,
   type KeyboardEvent,
 } from "react";
-import { Camera, ImagePlus, Upload } from "lucide-react";
-import type { SamplePreset, SandboxPayload } from "../types";
+import { Camera, FileText, ImagePlus, Sparkles, Upload } from "lucide-react";
+import type {
+  DocumentPreviewMeta,
+  SamplePreset,
+  SandboxPayload,
+} from "../types";
 
 export const DEMO_SAMPLES: SamplePreset[] = [
   {
@@ -47,24 +52,46 @@ const CONTROL_CHIP_COLORS = [
   "#FF6B6B",
 ];
 
+const ACCEPTED_EXTENSIONS = new Set([
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".webp",
+  ".pdf",
+  ".pptx",
+  ".txt",
+  ".md",
+  ".csv",
+  ".py",
+  ".java",
+  ".js",
+  ".ts",
+  ".c",
+  ".cpp",
+]);
+
 interface CapturePanelProps {
   previewUrl: string | null;
+  docPreview: DocumentPreviewMeta | null;
   activeFileName: string | null;
   activeSampleId: string | null;
   sandbox: SandboxPayload | null;
   isBusy: boolean;
   onCompileFile: (file: File) => void;
+  onCompileText: (text: string) => void;
   onSelectSample: (sample: SamplePreset) => void;
   onValidationError: (message: string) => void;
 }
 
 export function CapturePanel({
   previewUrl,
+  docPreview,
   activeFileName,
   activeSampleId,
   sandbox,
   isBusy,
   onCompileFile,
+  onCompileText,
   onSelectSample,
   onValidationError,
 }: CapturePanelProps) {
@@ -72,13 +99,35 @@ export function CapturePanel({
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const presetButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [isDragging, setIsDragging] = useState(false);
+  const [inputMode, setInputMode] = useState<"file" | "text">("file");
+  const [pastedText, setPastedText] = useState("");
 
   const handleFilePicked = (file: File | undefined) => {
     if (!file) return;
-    const validTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-    if (!validTypes.includes(file.type.toLowerCase())) {
+    const lowerName = file.name.toLowerCase();
+    const ext = lowerName.includes(".")
+      ? `.${lowerName.split(".").pop()}`
+      : "";
+    const mime = file.type.toLowerCase();
+
+    if (ext === ".ppt" || mime === "application/vnd.ms-powerpoint") {
       onValidationError(
-        "Unsupported file type. Please choose a JPEG, PNG, or WebP whiteboard image."
+        "Legacy .ppt binary files are not supported directly. Please save/export as .pptx or .pdf."
+      );
+      return;
+    }
+
+    const isAllowed =
+      mime.startsWith("image/") ||
+      mime === "application/pdf" ||
+      mime ===
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation" ||
+      mime.startsWith("text/") ||
+      ACCEPTED_EXTENSIONS.has(ext);
+
+    if (!isAllowed) {
+      onValidationError(
+        "Unsupported file type. Upload an image (JPEG/PNG/WebP), PDF, PPTX, or text/code file."
       );
       return;
     }
@@ -95,6 +144,13 @@ export function CapturePanel({
     setIsDragging(false);
     if (isBusy) return;
     handleFilePicked(event.dataTransfer.files?.[0]);
+  };
+
+  const handleTextSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = pastedText.trim();
+    if (!trimmed || isBusy) return;
+    onCompileText(trimmed);
   };
 
   const handlePresetKeyDown = (
@@ -123,7 +179,7 @@ export function CapturePanel({
       aria-label="Whiteboard capture and concept controls"
       className="flex flex-col gap-6"
     >
-      {/* 1. Board Input Card */}
+      {/* 1. Board & Document Input Card */}
       <section
         aria-labelledby="capture-heading"
         className="nb-card flex flex-col gap-4 p-5"
@@ -133,101 +189,203 @@ export function CapturePanel({
             id="capture-heading"
             className="font-display text-2xl leading-tight font-bold text-black"
           >
-            1. Board Input
+            1. Board &amp; Doc Input
           </h2>
           {activeFileName && (
-            <span className="font-mono-tech border-[2px] border-black bg-[#fffdf5] px-2 py-0.5 text-xs font-bold text-black">
+            <span className="font-mono-tech max-w-[180px] truncate border-[2px] border-black bg-[#fffdf5] px-2 py-0.5 text-xs font-bold text-black">
               {activeFileName}
             </span>
           )}
         </div>
 
-        <label htmlFor="whiteboard-upload-input" className="visually-hidden">
-          Upload whiteboard image file
-        </label>
-        <input
-          id="whiteboard-upload-input"
-          ref={uploadInputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/*"
-          onChange={handleInputChange}
-          disabled={isBusy}
-          className="visually-hidden"
-        />
-
-        <label htmlFor="whiteboard-camera-input" className="visually-hidden">
-          Capture whiteboard photo using camera
-        </label>
-        <input
-          id="whiteboard-camera-input"
-          ref={cameraInputRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          onChange={handleInputChange}
-          disabled={isBusy}
-          className="visually-hidden"
-        />
-
-        {/* Dropzone / Preview */}
+        {/* Mode Switcher: File/Photo vs Paste Text */}
         <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            if (!isBusy) setIsDragging(true);
-          }}
-          onDragLeave={() => setIsDragging(false)}
-          onDrop={handleDrop}
-          className={`border-[3px] border-black transition-transform ${
-            isDragging ? "bg-[#FFC53D]" : "bg-[#fffdf5]"
-          }`}
+          role="group"
+          aria-label="Input source mode"
+          className="grid grid-cols-2 gap-2"
         >
-          {previewUrl ? (
-            <div className="aspect-[16/10] w-full bg-white">
-              <img
-                src={previewUrl}
-                alt={
-                  activeFileName
-                    ? `Uploaded whiteboard preview: ${activeFileName}`
-                    : "Uploaded whiteboard preview"
-                }
-                className="h-full w-full object-contain"
+          <button
+            type="button"
+            disabled={isBusy}
+            aria-pressed={inputMode === "file"}
+            onClick={() => setInputMode("file")}
+            className={`nb-btn flex items-center justify-center gap-2 px-3 py-2 text-sm font-bold ${
+              inputMode === "file"
+                ? "nb-btn-selected"
+                : "bg-white text-black hover:-translate-y-0.5"
+            }`}
+          >
+            <Upload aria-hidden="true" className="h-4 w-4" />
+            <span>Photo / PDF / PPTX</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={isBusy}
+            aria-pressed={inputMode === "text"}
+            onClick={() => setInputMode("text")}
+            className={`nb-btn flex items-center justify-center gap-2 px-3 py-2 text-sm font-bold ${
+              inputMode === "text"
+                ? "nb-btn-selected"
+                : "bg-white text-black hover:-translate-y-0.5"
+            }`}
+          >
+            <FileText aria-hidden="true" className="h-4 w-4" />
+            <span>Paste Text</span>
+          </button>
+        </div>
+
+        {inputMode === "file" ? (
+          <>
+            <label htmlFor="whiteboard-upload-input" className="visually-hidden">
+              Upload whiteboard photo, PDF, PPTX, or text file
+            </label>
+            <input
+              id="whiteboard-upload-input"
+              ref={uploadInputRef}
+              type="file"
+              accept="image/*,.pdf,.pptx,.txt,.md,.csv,.py,.java,.js,.ts"
+              onChange={handleInputChange}
+              disabled={isBusy}
+              className="visually-hidden"
+            />
+
+            <label htmlFor="whiteboard-camera-input" className="visually-hidden">
+              Capture whiteboard photo using camera
+            </label>
+            <input
+              id="whiteboard-camera-input"
+              ref={cameraInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={handleInputChange}
+              disabled={isBusy}
+              className="visually-hidden"
+            />
+
+            {/* Dropzone / Preview */}
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                if (!isBusy) setIsDragging(true);
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={handleDrop}
+              className={`border-[3px] border-black transition-transform ${
+                isDragging ? "bg-[#FFC53D]" : "bg-[#fffdf5]"
+              }`}
+            >
+              {previewUrl ? (
+                <div className="aspect-[16/10] w-full bg-white">
+                  <img
+                    src={previewUrl}
+                    alt={
+                      activeFileName
+                        ? `Uploaded whiteboard preview: ${activeFileName}`
+                        : "Uploaded whiteboard preview"
+                    }
+                    className="h-full w-full object-contain"
+                  />
+                </div>
+              ) : docPreview ? (
+                <div className="flex aspect-[16/10] w-full flex-col justify-center gap-2 bg-white p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      style={{
+                        backgroundColor:
+                          docPreview.kind === "PDF"
+                            ? "#FF6B6B"
+                            : docPreview.kind === "PPTX"
+                              ? "#F59E0B"
+                              : "#A78BFA",
+                      }}
+                      className="border-[2px] border-black px-2 py-0.5 text-xs font-bold text-black uppercase"
+                    >
+                      {docPreview.kind}
+                    </span>
+                    <span className="font-mono-tech text-xs font-bold text-[#262626]">
+                      {docPreview.sizeLabel}
+                    </span>
+                  </div>
+                  <div className="font-display truncate text-lg font-bold text-black">
+                    {docPreview.name}
+                  </div>
+                  {docPreview.snippet && (
+                    <p className="line-clamp-3 font-mono-tech border-[2px] border-black bg-[#fffdf5] p-2 text-xs text-[#262626]">
+                      {docPreview.snippet}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div className="flex aspect-[16/10] w-full flex-col items-center justify-center gap-2 px-4 text-center">
+                  <ImagePlus
+                    aria-hidden="true"
+                    className="h-8 w-8 text-black"
+                  />
+                  <p className="text-[15px] font-bold text-black">
+                    Drop a photo, PDF, PPTX, or text file
+                  </p>
+                  <p className="text-[14px] text-[#262626]">
+                    Whiteboards, lecture slides (.pptx), PDFs, or code/notes
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Upload / Camera Buttons */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => uploadInputRef.current?.click()}
+                className="nb-btn flex items-center justify-center gap-2 bg-[#4ECDC4] px-4 py-2.5 text-[15px] font-bold text-black hover:-translate-y-0.5 active:scale-[0.97]"
+              >
+                <Upload aria-hidden="true" className="h-4 w-4 shrink-0" />
+                <span>Upload File</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => cameraInputRef.current?.click()}
+                className="nb-btn flex items-center justify-center gap-2 bg-white px-4 py-2.5 text-[15px] font-bold text-black hover:-translate-y-0.5 active:scale-[0.97]"
+              >
+                <Camera aria-hidden="true" className="h-4 w-4 shrink-0" />
+                <span>Use Camera</span>
+              </button>
+            </div>
+          </>
+        ) : (
+          <form onSubmit={handleTextSubmit} className="flex flex-col gap-3">
+            <div>
+              <label
+                htmlFor="compile-text-input"
+                className="mb-1.5 block text-xs font-bold tracking-wide text-black uppercase"
+              >
+                Paste Notes, Equations, or Code
+              </label>
+              <textarea
+                id="compile-text-input"
+                rows={6}
+                value={pastedText}
+                onChange={(e) => setPastedText(e.target.value)}
+                disabled={isBusy}
+                placeholder="Paste a sorting algorithm, physics formula, Java/Python class, or study notes..."
+                className="nb-input w-full resize-y p-3 text-[14px] font-medium placeholder:text-[#525252] disabled:cursor-not-allowed disabled:bg-[#f3f4f6]"
               />
             </div>
-          ) : (
-            <div className="flex aspect-[16/10] w-full flex-col items-center justify-center gap-2 px-4 text-center">
-              <ImagePlus aria-hidden="true" className="h-8 w-8 text-black" />
-              <p className="text-[15px] font-bold text-black">
-                Drop a whiteboard photo here
-              </p>
-              <p className="text-[14px] text-[#262626]">
-                Algorithms, physics diagrams, equations, or state machines
-              </p>
-            </div>
-          )}
-        </div>
 
-        {/* Upload / Camera Buttons */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <button
-            type="button"
-            disabled={isBusy}
-            onClick={() => uploadInputRef.current?.click()}
-            className="nb-btn flex items-center justify-center gap-2 bg-[#4ECDC4] px-4 py-2.5 text-[15px] font-bold text-black hover:-translate-y-0.5 active:scale-[0.97]"
-          >
-            <Upload aria-hidden="true" className="h-4 w-4 shrink-0" />
-            <span>Upload Photo</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={isBusy}
-            onClick={() => cameraInputRef.current?.click()}
-            className="nb-btn flex items-center justify-center gap-2 bg-white px-4 py-2.5 text-[15px] font-bold text-black hover:-translate-y-0.5 active:scale-[0.97]"
-          >
-            <Camera aria-hidden="true" className="h-4 w-4 shrink-0" />
-            <span>Use Camera</span>
-          </button>
-        </div>
+            <button
+              type="submit"
+              disabled={isBusy || !pastedText.trim()}
+              className="nb-btn flex items-center justify-center gap-2 bg-[#4ECDC4] px-4 py-2.5 text-[15px] font-bold text-black hover:-translate-y-0.5 active:scale-[0.97]"
+            >
+              <Sparkles aria-hidden="true" className="h-4 w-4 shrink-0" />
+              <span>Compile Text</span>
+            </button>
+          </form>
+        )}
       </section>
 
       {/* 2. Demo Presets (Bulletin Filter Pills Pattern) */}
@@ -342,8 +500,8 @@ export function CapturePanel({
             aria-live="polite"
             className="border-[3px] border-dashed border-black bg-[#fffdf5] p-4 text-[15px] text-[#262626]"
           >
-            Upload a board photo or pick a demo preset to extract the concept
-            and synthesized simulator controls.
+            Upload a board photo, PDF, PPTX, or paste text to extract the
+            concept and synthesized simulator controls.
           </div>
         )}
       </section>

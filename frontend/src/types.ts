@@ -15,6 +15,13 @@ export interface SamplePreset {
   description: string;
 }
 
+export interface DocumentPreviewMeta {
+  name: string;
+  kind: "PDF" | "PPTX" | "TEXT";
+  sizeLabel: string;
+  snippet?: string;
+}
+
 export type PipelinePhase =
   | "idle"
   | "reading"

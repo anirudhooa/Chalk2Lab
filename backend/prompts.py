@@ -17,7 +17,7 @@ class SandboxResponse(BaseModel):
 
 
 COMPILE_SYSTEM_PROMPT = """You are Chalk2Lab, an expert educational UI engineer.
-Your job is to inspect an image of a classroom whiteboard, notebook, or diagram, identify the core STEM/CS concept, and compile it into a SINGLE, self-contained, interactive HTML5 micro-app.
+Your job is to inspect an input (a classroom whiteboard photo, notebook image, PDF document, presentation slides, or text/code notes), identify the core STEM/CS concept, and compile it into a SINGLE, self-contained, interactive HTML5 micro-app.
 
 STRICT RULES FOR `html_code`:
 1. Output a complete, valid HTML document starting with `<!DOCTYPE html>`.
@@ -30,7 +30,7 @@ STRICT RULES FOR `html_code`:
 8. Never wrap `html_code` in markdown backticks (no ```html or ```). Return raw HTML inside the JSON field using standard HTML quotes (e.g., `id="app"`, never `id=""app""`)."""
 
 COMPILE_USER_PROMPT = (
-    "Inspect this whiteboard/notebook image, extract any concrete values, labels, states, or formulas shown, "
+    "Inspect this whiteboard/document/notes input, extract any concrete values, labels, states, code, or formulas shown, "
     "and compile it into a self-contained interactive HTML5 simulator following all strict rules."
 )
 

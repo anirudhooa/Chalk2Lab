@@ -21,11 +21,25 @@ async function parseErrorDetail(response: Response): Promise<string> {
   return `Request failed (${response.status} ${response.statusText || "Error"})`;
 }
 
-export async function compileWhiteboardImage(
-  file: File
-): Promise<SandboxPayload> {
+export async function compileSourceFile(file: File): Promise<SandboxPayload> {
   const formData = new FormData();
-  formData.append("image", file);
+  formData.append("file", file);
+
+  const response = await fetch(apiUrl("/api/compile"), {
+    method: "POST",
+    body: formData,
+  });
+
+  if (!response.ok) {
+    throw new Error(await parseErrorDetail(response));
+  }
+
+  return (await response.json()) as SandboxPayload;
+}
+
+export async function compileTextSource(text: string): Promise<SandboxPayload> {
+  const formData = new FormData();
+  formData.append("text", text);
 
   const response = await fetch(apiUrl("/api/compile"), {
     method: "POST",

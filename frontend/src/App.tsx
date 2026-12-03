@@ -3,11 +3,29 @@ import { AlertCircle, X } from "lucide-react";
 import { CapturePanel } from "./components/CapturePanel";
 import { SandboxViewer } from "./components/SandboxViewer";
 import { TweakBar } from "./components/TweakBar";
-import { compileWhiteboardImage, tweakSandboxHtml } from "./services/api";
-import type { PipelinePhase, SamplePreset, SandboxPayload } from "./types";
+import {
+  compileSourceFile,
+  compileTextSource,
+  tweakSandboxHtml,
+} from "./services/api";
+import type {
+  DocumentPreviewMeta,
+  PipelinePhase,
+  SamplePreset,
+  SandboxPayload,
+} from "./types";
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 export function App() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [docPreview, setDocPreview] = useState<DocumentPreviewMeta | null>(
+    null
+  );
   const [activeFileName, setActiveFileName] = useState<string | null>(null);
   const [activeSampleId, setActiveSampleId] = useState<string | null>(null);
   const [sandbox, setSandbox] = useState<SandboxPayload | null>(null);
@@ -32,39 +50,103 @@ export function App() {
     };
   }, []);
 
-  const setPreviewFromFile = (file: File) => {
+  const clearPreviews = () => {
     if (objectUrlRef.current) {
       URL.revokeObjectURL(objectUrlRef.current);
       objectUrlRef.current = null;
     }
-    const url = URL.createObjectURL(file);
-    objectUrlRef.current = url;
-    setPreviewUrl(url);
-    setActiveFileName(file.name);
+    setPreviewUrl(null);
+    setDocPreview(null);
   };
 
-  const handleCompileFile = async (file: File, sampleId: string | null = null) => {
-    setErrorMessage(null);
-    setActiveSampleId(sampleId);
-    setPreviewFromFile(file);
-    setSandbox(null);
+  const setPreviewFromFile = (file: File) => {
+    clearPreviews();
+    setActiveFileName(file.name);
+
+    const lower = file.name.toLowerCase();
+    const mime = file.type.toLowerCase();
+    if (
+      mime.startsWith("image/") ||
+      lower.endsWith(".jpg") ||
+      lower.endsWith(".jpeg") ||
+      lower.endsWith(".png") ||
+      lower.endsWith(".webp")
+    ) {
+      const url = URL.createObjectURL(file);
+      objectUrlRef.current = url;
+      setPreviewUrl(url);
+      return;
+    }
+
+    const kind: DocumentPreviewMeta["kind"] =
+      mime === "application/pdf" || lower.endsWith(".pdf")
+        ? "PDF"
+        : lower.endsWith(".pptx")
+          ? "PPTX"
+          : "TEXT";
+    setDocPreview({
+      name: file.name,
+      kind,
+      sizeLabel: formatBytes(file.size),
+    });
+  };
+
+  const startStageTimers = () => {
     clearStageTimers();
     setPhase("reading");
-
     stageTimersRef.current = [
       window.setTimeout(() => setPhase("identifying"), 900),
       window.setTimeout(() => setPhase("compiling"), 2200),
     ];
+  };
+
+  const handleCompileFile = async (
+    file: File,
+    sampleId: string | null = null
+  ) => {
+    setErrorMessage(null);
+    setActiveSampleId(sampleId);
+    setPreviewFromFile(file);
+    setSandbox(null);
+    startStageTimers();
 
     try {
-      const result = await compileWhiteboardImage(file);
+      const result = await compileSourceFile(file);
       setSandbox(result);
       setSandboxVersion((v) => v + 1);
     } catch (err) {
       const message =
         err instanceof Error
           ? err.message
-          : "Failed to compile whiteboard image.";
+          : "Failed to compile uploaded file.";
+      setErrorMessage(message);
+    } finally {
+      clearStageTimers();
+      setPhase("idle");
+    }
+  };
+
+  const handleCompileText = async (text: string) => {
+    setErrorMessage(null);
+    setActiveSampleId(null);
+    clearPreviews();
+    setActiveFileName("pasted-notes.txt");
+    setDocPreview({
+      name: "Pasted Notes / Code",
+      kind: "TEXT",
+      sizeLabel: `${text.length} chars`,
+      snippet: text.slice(0, 180),
+    });
+    setSandbox(null);
+    startStageTimers();
+
+    try {
+      const result = await compileTextSource(text);
+      setSandbox(result);
+      setSandboxVersion((v) => v + 1);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Failed to compile text input.";
       setErrorMessage(message);
     } finally {
       clearStageTimers();
@@ -129,8 +211,8 @@ export function App() {
               Whiteboard to Live Sandbox
             </h1>
             <p className="text-[15px] font-medium text-[#262626]">
-              Snap a classroom diagram and compile it into an interactive,
-              self-contained micro-lab.
+              Upload a classroom photo, PDF, PowerPoint (.pptx), or paste notes
+              to compile an interactive micro-lab.
             </p>
           </div>
 
@@ -167,11 +249,13 @@ export function App() {
         <main className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[35fr_65fr]">
           <CapturePanel
             previewUrl={previewUrl}
+            docPreview={docPreview}
             activeFileName={activeFileName}
             activeSampleId={activeSampleId}
             sandbox={sandbox}
             isBusy={isBusy}
             onCompileFile={(f) => handleCompileFile(f, null)}
+            onCompileText={handleCompileText}
             onSelectSample={handleSelectSample}
             onValidationError={(msg) => setErrorMessage(msg)}
           />
