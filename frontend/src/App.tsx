@@ -199,22 +199,31 @@ export function App() {
       <div className="mx-auto flex max-w-[1320px] flex-col gap-8 px-4 py-6 sm:px-6 lg:px-8">
         {/* Bulletin Masthead Header */}
         <header className="nb-card flex flex-wrap items-center justify-between gap-4 bg-white px-6 py-4">
-          <div className="flex flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="border-[3px] border-black bg-[#22C55E] px-2.5 py-0.5 text-xs font-bold tracking-wider text-black uppercase">
-                CHALK2LAB
-              </span>
-              <span className="border-[3px] border-black bg-[#4ECDC4] px-2.5 py-0.5 text-xs font-bold tracking-wider text-black uppercase">
-                BULLETIN WORKBENCH
-              </span>
+          <div className="flex items-start gap-4 sm:items-center">
+            <img
+              src="/chalk2lab-logo.svg"
+              alt="Chalk2Lab logo"
+              width={64}
+              height={64}
+              className="h-14 w-14 shrink-0 border-[3px] border-black bg-[#fffdf5] p-1 shadow-[3px_3px_0_#000] sm:h-16 sm:w-16"
+            />
+            <div className="flex flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="border-[3px] border-black bg-[#22C55E] px-2.5 py-0.5 text-xs font-bold tracking-wider text-black uppercase">
+                  CHALK2LAB
+                </span>
+                <span className="border-[3px] border-black bg-[#4ECDC4] px-2.5 py-0.5 text-xs font-bold tracking-wider text-black uppercase">
+                  BULLETIN WORKBENCH
+                </span>
+              </div>
+              <h1 className="font-display text-[clamp(2rem,4vw,3rem)] leading-[1.08] font-bold tracking-tight text-black">
+                Whiteboard to Live Sandbox
+              </h1>
+              <p className="text-[15px] font-medium text-[#262626]">
+                Upload a classroom photo, PDF, PowerPoint (.pptx), or paste notes
+                to compile an interactive micro-lab.
+              </p>
             </div>
-            <h1 className="font-display text-[clamp(2rem,4vw,3rem)] leading-[1.08] font-bold tracking-tight text-black">
-              Whiteboard to Live Sandbox
-            </h1>
-            <p className="text-[15px] font-medium text-[#262626]">
-              Upload a classroom photo, PDF, PowerPoint (.pptx), or paste notes
-              to compile an interactive micro-lab.
-            </p>
           </div>
 
           <div className="flex items-center gap-2">

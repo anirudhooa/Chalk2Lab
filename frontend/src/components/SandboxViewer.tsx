@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Check, Code2, Copy, Maximize2, Play, Terminal, X } from "lucide-react";
 import type { PipelinePhase, SandboxPayload } from "../types";
 
@@ -23,6 +23,7 @@ export function SandboxViewer({
   const [copied, setCopied] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const flaskClipId = useId();
 
   const isLoading = phase !== "idle";
   const htmlCode = sandbox?.html_code ?? "";
@@ -221,13 +222,81 @@ export function SandboxViewer({
               className="absolute inset-4 z-10 flex flex-col items-center justify-center border-[3px] border-black bg-[#fffdf5]/95 px-6 text-center"
             >
               <div className="nb-card w-full max-w-md p-6 text-left">
-                <div className="flex items-center justify-between gap-2 border-b-[3px] border-black pb-3">
-                  <span className="font-display text-xl font-bold text-black">
-                    {phase === "tweaking"
-                      ? "Applying Sandbox Tweak"
-                      : "Compiling Whiteboard"}
-                  </span>
-                  <span className="font-mono-tech border-[2px] border-black bg-[#4ECDC4] px-2 py-0.5 text-xs font-bold text-black">
+                <div className="flex items-center justify-between gap-3 border-b-[3px] border-black pb-3">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="c2l-loader shrink-0"
+                      style={{ width: 44, height: 44 }}
+                      aria-hidden="true"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 128 128"
+                        className="c2l-mark"
+                      >
+                        <defs>
+                          <clipPath id={flaskClipId}>
+                            <path d="M48 14h32v8h-8v27l27 43a12 12 0 0 1-10 18H39a12 12 0 0 1-10-18l27-43V22h-8z" />
+                          </clipPath>
+                        </defs>
+                        <path
+                          d="M48 14h32v8h-8v27l27 43a12 12 0 0 1-10 18H39a12 12 0 0 1-10-18l27-43V22h-8z"
+                          fill="#fffdf3"
+                          stroke="#111"
+                          strokeWidth="5"
+                          strokeLinejoin="round"
+                        />
+                        <g clipPath={`url(#${flaskClipId})`}>
+                          <path
+                            d="M27 83c15-8 24 4 37-1 14-5 20-14 38-8l17 39H16z"
+                            fill="#42c9bd"
+                          />
+                          <path
+                            d="M26 96c17-7 25 5 40 1 15-4 25-11 43-4l9 26H18z"
+                            fill="#22b8ad"
+                          />
+                        </g>
+                        <path d="M53 61l25 15-25 15z" fill="#111" />
+                        <circle
+                          cx="77"
+                          cy="48"
+                          r="4"
+                          fill="#42c9bd"
+                          stroke="#111"
+                          strokeWidth="2"
+                        />
+                        <circle
+                          cx="88"
+                          cy="39"
+                          r="2.8"
+                          fill="#42c9bd"
+                          stroke="#111"
+                          strokeWidth="1.5"
+                        />
+                        <path
+                          d="M17 86c-8 15 2 27 20 28 23 2 49-11 69-29"
+                          fill="none"
+                          stroke="#111"
+                          strokeWidth="5"
+                          strokeLinecap="round"
+                        />
+                        <path
+                          d="M102 79l9 7-1-12"
+                          fill="none"
+                          stroke="#111"
+                          strokeWidth="5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </div>
+                    <span className="font-display text-xl font-bold text-black">
+                      {phase === "tweaking"
+                        ? "Applying Sandbox Tweak"
+                        : "Compiling Whiteboard"}
+                    </span>
+                  </div>
+                  <span className="font-mono-tech shrink-0 border-[2px] border-black bg-[#4ECDC4] px-2 py-0.5 text-xs font-bold text-black">
                     GEMINI
                   </span>
                 </div>
