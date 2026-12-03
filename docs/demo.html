@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chalk2Lab — 60s Hackathon Demo Video</title>
+    <style>
+      :root {
+        --bg: #fffdf5;
+        --surface: #ffffff;
+        --fg: #000000;
+        --amber: #ffc53d;
+        --cyan: #4ecdc4;
+        --dark: #0b1016;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: "Inter", system-ui, -apple-system, sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+
+      .card {
+        width: 100%;
+        max-width: 1040px;
+        background: var(--surface);
+        border: 3px solid var(--fg);
+        box-shadow: 8px 8px 0 var(--fg);
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .title-group {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .badge {
+        background: var(--amber);
+        border: 2px solid var(--fg);
+        box-shadow: 3px 3px 0 var(--fg);
+        padding: 4px 10px;
+        font-size: 12px;
+        font-weight: 900;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        font-size: 24px;
+        font-weight: 900;
+        letter-spacing: -0.02em;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .btn {
+        display: inline-block;
+        text-decoration: none;
+        color: var(--fg);
+        background: var(--surface);
+        border: 2px solid var(--fg);
+        box-shadow: 3px 3px 0 var(--fg);
+        padding: 8px 14px;
+        font-size: 13px;
+        font-weight: 800;
+      }
+
+      .btn-primary {
+        background: var(--cyan);
+      }
+
+      .btn:focus-visible {
+        outline: 3px solid var(--amber);
+        outline-offset: 2px;
+      }
+
+      .video-frame {
+        border: 3px solid var(--fg);
+        background: var(--dark);
+        box-shadow: 5px 5px 0 var(--fg);
+        overflow: hidden;
+      }
+
+      video {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: var(--dark);
+      }
+
+      .caption {
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <header class="header">
+        <div class="title-group">
+          <span class="badge">MLH HackDays LPU • Gemini</span>
+          <h1>Chalk2Lab — 60s Demo</h1>
+        </div>
+        <nav class="actions" aria-label="Project links">
+          <a class="btn btn-primary" href="./Chalk2Lab-Slides.pdf">Pitch Slides (PDF)</a>
+          <a class="btn" href="./slides.html">Interactive Deck</a>
+          <a class="btn" href="https://chalk2lab.amplify.app/">Live App</a>
+          <a class="btn" href="https://github.com/anirudhooa/Chalk2Lab">GitHub Repo</a>
+        </nav>
+      </header>
+
+      <div class="video-frame">
+        <video
+          controls
+          playsinline
+          preload="metadata"
+          poster="./Chalk2Lab-Demo-Poster.jpg"
+          src="./Chalk2Lab-Demo.mp4"
+        >
+          <a href="./Chalk2Lab-Demo.mp4">Download Chalk2Lab-Demo.mp4 (5.4 MB)</a>
+        </video>
+      </div>
+
+      <p class="caption">
+        Snap a messy classroom whiteboard photo, PDF, or slide deck and compile it into a live,
+        self-contained HTML5 micro-sandbox in seconds — with voice or text follow-up tweaks.
+      </p>
+    </main>
+  </body>
+</html>
