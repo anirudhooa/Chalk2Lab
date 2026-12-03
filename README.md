@@ -1,6 +1,6 @@
 # Chalk2Lab
 
-**Snap a photo of a messy classroom whiteboard (algorithms, equations, diagrams, schemas) and compile it into a live, interactive, self-contained HTML5 micro-sandbox in seconds — with voice or text follow-up tweaks.**
+**Not just whiteboard photos — turn classroom photos (JPG/PNG/WebP), PDFs (`.pdf`), PowerPoint decks (`.pptx`), code/text/Markdown/CSV files (`.txt`, `.md`, `.csv`, `.py`, `.java`, `.js`, `.ts`, `.c`, `.cpp`), or pasted notes into live, interactive, self-contained HTML5 micro-sandboxes in seconds, with voice or text follow-up tweaks.**
 
 Built for **HackDays LPU (MLH Hack Days powered by Gemini)**.
 
