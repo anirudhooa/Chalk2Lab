@@ -22,11 +22,39 @@ export function SandboxViewer({
   const [activeTab, setActiveTab] = useState<"preview" | "code">("preview");
   const [copied, setCopied] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [dotCount, setDotCount] = useState(3);
+  const [compilingSeconds, setCompilingSeconds] = useState(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const flaskClipId = useId();
 
   const isLoading = phase !== "idle";
   const htmlCode = sandbox?.html_code ?? "";
+
+  useEffect(() => {
+    if (!isLoading) {
+      setDotCount(3);
+      return;
+    }
+    const id = window.setInterval(() => {
+      setDotCount((prev) => (prev % 3) + 1);
+    }, 450);
+    return () => window.clearInterval(id);
+  }, [isLoading]);
+
+  useEffect(() => {
+    if (phase !== "compiling" && phase !== "tweaking") {
+      setCompilingSeconds(0);
+      return;
+    }
+    const id = window.setInterval(() => {
+      setCompilingSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [phase]);
+
+  const loadingDots = ".".repeat(dotCount);
+  const isTakingLonger =
+    (phase === "compiling" || phase === "tweaking") && compilingSeconds >= 8;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -304,7 +332,13 @@ export function SandboxViewer({
                 {phase === "tweaking" ? (
                   <p className="mt-4 text-[15px] font-medium text-black">
                     Updating existing HTML/CSS/JS while preserving active
-                    controls...
+                    controls
+                    <span
+                      aria-hidden="true"
+                      className="inline-block w-[1.2em] text-left"
+                    >
+                      {loadingDots}
+                    </span>
                   </p>
                 ) : (
                   <ol className="mt-4 flex flex-col gap-3">
@@ -338,12 +372,38 @@ export function SandboxViewer({
                             }
                           >
                             {step.label}
-                            {isCurrent ? "..." : ""}
+                            {isCurrent && (
+                              <span
+                                aria-hidden="true"
+                                className="inline-block w-[1.2em] text-left"
+                              >
+                                {loadingDots}
+                              </span>
+                            )}
                           </span>
                         </li>
                       );
                     })}
                   </ol>
+                )}
+
+                {isTakingLonger && (
+                  <div
+                    role="status"
+                    className="mt-4 flex flex-col gap-1 border-[2px] border-black bg-[#FFC53D]/35 px-3 py-2.5 text-xs leading-relaxed text-black"
+                  >
+                    <div className="flex items-center justify-between gap-2 font-bold uppercase">
+                      <span>Taking longer than expected</span>
+                      <span className="font-mono-tech tabular">
+                        {compilingSeconds}s
+                      </span>
+                    </div>
+                    <p className="font-medium text-[#262626]">
+                      {compilingSeconds >= 18
+                        ? "Still working — complex simulations or a cold backend wake-up can take up to a minute. Hang tight!"
+                        : "Synthesizing custom controls and interactive simulation logic. Almost there!"}
+                    </p>
+                  </div>
                 )}
               </div>
             </div>
