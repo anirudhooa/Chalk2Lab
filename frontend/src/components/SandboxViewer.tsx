@@ -1,0 +1,385 @@
+import { useEffect, useRef, useState } from "react";
+import { Check, Code2, Copy, Maximize2, Play, Terminal, X } from "lucide-react";
+import type { PipelinePhase, SandboxPayload } from "../types";
+
+interface SandboxViewerProps {
+  sandbox: SandboxPayload | null;
+  sandboxKey: number;
+  phase: PipelinePhase;
+}
+
+const PIPELINE_STEPS: { key: PipelinePhase; label: string }[] = [
+  { key: "reading", label: "Reading whiteboard" },
+  { key: "identifying", label: "Identifying concept" },
+  { key: "compiling", label: "Compiling interactive sandbox" },
+];
+
+export function SandboxViewer({
+  sandbox,
+  sandboxKey,
+  phase,
+}: SandboxViewerProps) {
+  const [activeTab, setActiveTab] = useState<"preview" | "code">("preview");
+  const [copied, setCopied] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  const isLoading = phase !== "idle";
+  const htmlCode = sandbox?.html_code ?? "";
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (isExpanded && !dialog.open) {
+      dialog.showModal();
+    } else if (!isExpanded && dialog.open) {
+      dialog.close();
+    }
+  }, [isExpanded]);
+
+  // Close expanded preview if sandbox is cleared
+  useEffect(() => {
+    if (!htmlCode && isExpanded) {
+      setIsExpanded(false);
+    }
+  }, [htmlCode, isExpanded]);
+
+  const handleCopy = async () => {
+    if (!htmlCode) return;
+    try {
+      await navigator.clipboard.writeText(htmlCode);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const activeStageIndex =
+    phase === "reading"
+      ? 0
+      : phase === "identifying"
+        ? 1
+        : phase === "compiling" || phase === "tweaking"
+          ? 2
+          : -1;
+
+  return (
+    <>
+      <section
+        aria-label="Interactive sandbox workspace"
+        className="nb-card flex min-h-[560px] flex-col overflow-hidden"
+      >
+        {/* Top Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-black bg-[#fffdf5] px-4 py-3">
+          <div
+            role="tablist"
+            aria-label="Sandbox view mode"
+            className="flex items-center gap-2"
+          >
+            <button
+              type="button"
+              role="tab"
+              id="tab-preview"
+              aria-selected={activeTab === "preview"}
+              onClick={() => setActiveTab("preview")}
+              className="nb-btn flex items-center gap-2 bg-white px-4 py-2 text-[15px] font-bold text-black hover:-translate-y-0.5 active:scale-[0.97]"
+            >
+              <Play aria-hidden="true" className="h-4 w-4" />
+              <span>Live Preview</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              id="tab-code"
+              aria-selected={activeTab === "code"}
+              onClick={() => setActiveTab("code")}
+              className="nb-btn flex items-center gap-2 bg-white px-4 py-2 text-[15px] font-bold text-black hover:-translate-y-0.5 active:scale-[0.97]"
+            >
+              <Code2 aria-hidden="true" className="h-4 w-4" />
+              <span>View Code</span>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {sandbox && (
+              <span className="font-mono-tech hidden border-[2px] border-black bg-[#22C55E] px-2 py-1 text-xs font-bold text-black sm:inline">
+                sandbox=&quot;allow-scripts&quot;
+              </span>
+            )}
+            <button
+              type="button"
+              disabled={!htmlCode}
+              onClick={handleCopy}
+              title={
+                htmlCode ? "Copy self-contained HTML" : "Compile a sandbox first"
+              }
+              className="nb-btn flex items-center gap-2 bg-white px-3.5 py-2 text-sm font-bold text-black hover:-translate-y-0.5 active:scale-[0.97]"
+            >
+              {copied ? (
+                <>
+                  <Check aria-hidden="true" className="h-4 w-4" />
+                  <span>Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy aria-hidden="true" className="h-4 w-4" />
+                  <span>Copy HTML</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              disabled={!htmlCode}
+              onClick={() => setIsExpanded(true)}
+              aria-label="Open expanded canvas preview"
+              title={
+                htmlCode
+                  ? "Expand simulator preview"
+                  : "Compile a sandbox first"
+              }
+              className="nb-btn flex items-center gap-2 bg-[#4ECDC4] px-3.5 py-2 text-sm font-bold text-black hover:-translate-y-0.5 active:scale-[0.97]"
+            >
+              <Maximize2 aria-hidden="true" className="h-4 w-4" />
+              <span>Expand Preview</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Main Viewport Stage */}
+        <div className="relative flex-1 bg-[#fffdf5] p-4">
+          {/* Live Preview Tab Panel */}
+          <div
+            role="tabpanel"
+            aria-labelledby="tab-preview"
+            hidden={activeTab !== "preview"}
+            className="h-full w-full"
+          >
+            {htmlCode ? (
+              <iframe
+                key={sandboxKey}
+                title={
+                  sandbox?.title
+                    ? `${sandbox.title} — Chalk2Lab Interactive Sandbox`
+                    : "Chalk2Lab Sandbox"
+                }
+                srcDoc={htmlCode}
+                sandbox="allow-scripts"
+                className="h-full min-h-[520px] w-full border-[3px] border-black bg-[#fffdf5]"
+              />
+            ) : (
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex h-full min-h-[520px] flex-col items-center justify-center border-[3px] border-dashed border-black bg-white px-6 text-center"
+              >
+                <div className="flex h-14 w-14 items-center justify-center border-[3px] border-black bg-[#4ECDC4]">
+                  <Terminal aria-hidden="true" className="h-7 w-7 text-black" />
+                </div>
+                <h3 className="font-display mt-5 text-2xl font-bold text-black">
+                  Sandboxed Micro-Lab Ready
+                </h3>
+                <p className="mt-2 max-w-md text-[15px] leading-relaxed text-[#262626]">
+                  Upload a photo of a classroom whiteboard or click{" "}
+                  <strong className="font-bold text-black">
+                    Sample 1: Bubble Sort (DSA)
+                  </strong>{" "}
+                  to compile a live self-contained HTML5 simulator here.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Code View Tab Panel */}
+          <div
+            role="tabpanel"
+            aria-labelledby="tab-code"
+            hidden={activeTab !== "code"}
+            className="h-full w-full"
+          >
+            <div className="h-full min-h-[520px] max-h-[680px] overflow-auto border-[3px] border-black bg-[#111827] p-4">
+              {htmlCode ? (
+                <pre className="font-mono-tech text-xs leading-relaxed whitespace-pre-wrap break-words text-[#f8fafc]">
+                  <code>{htmlCode}</code>
+                </pre>
+              ) : (
+                <p className="font-mono-tech text-sm text-[#e5e7eb]">
+                  // No compiled HTML yet. Upload a board photo or select a
+                  sample preset.
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Multi-step Compilation Pipeline Overlay */}
+          {isLoading && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="absolute inset-4 z-10 flex flex-col items-center justify-center border-[3px] border-black bg-[#fffdf5]/95 px-6 text-center"
+            >
+              <div className="nb-card w-full max-w-md p-6 text-left">
+                <div className="flex items-center justify-between gap-2 border-b-[3px] border-black pb-3">
+                  <span className="font-display text-xl font-bold text-black">
+                    {phase === "tweaking"
+                      ? "Applying Sandbox Tweak"
+                      : "Compiling Whiteboard"}
+                  </span>
+                  <span className="font-mono-tech border-[2px] border-black bg-[#4ECDC4] px-2 py-0.5 text-xs font-bold text-black">
+                    GEMINI
+                  </span>
+                </div>
+
+                {phase === "tweaking" ? (
+                  <p className="mt-4 text-[15px] font-medium text-black">
+                    Updating existing HTML/CSS/JS while preserving active
+                    controls...
+                  </p>
+                ) : (
+                  <ol className="mt-4 flex flex-col gap-3">
+                    {PIPELINE_STEPS.map((step, index) => {
+                      const isDone = index < activeStageIndex;
+                      const isCurrent = index === activeStageIndex;
+                      return (
+                        <li
+                          key={step.key}
+                          className="flex items-center gap-3 text-[15px]"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`font-mono-tech flex h-7 w-7 shrink-0 items-center justify-center border-[2px] border-black text-xs font-bold ${
+                              isDone
+                                ? "bg-[#22C55E] text-black"
+                                : isCurrent
+                                  ? "bg-[#FFC53D] text-black"
+                                  : "bg-white text-[#262626]"
+                            }`}
+                          >
+                            {isDone ? "✓" : index + 1}
+                          </span>
+                          <span
+                            className={
+                              isCurrent
+                                ? "font-bold text-black"
+                                : isDone
+                                  ? "font-medium text-black"
+                                  : "text-[#262626]"
+                            }
+                          >
+                            {step.label}
+                            {isCurrent ? "..." : ""}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Gemini-style Padded Expanded Preview Dialog */}
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="expanded-sandbox-title"
+        onClose={() => setIsExpanded(false)}
+        onClick={(e) => {
+          if (e.target === dialogRef.current) {
+            setIsExpanded(false);
+          }
+        }}
+        className="nb-dialog p-0"
+      >
+        <div className="flex h-full w-full flex-col bg-[#fffdf5]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-black bg-white px-5 py-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="border-[2px] border-black bg-[#FFC53D] px-2 py-0.5 text-xs font-bold text-black uppercase">
+                EXPANDED PREVIEW
+              </span>
+              <h2
+                id="expanded-sandbox-title"
+                className="font-display truncate text-xl font-bold text-black"
+              >
+                {sandbox?.title || "Interactive Sandbox"}
+              </h2>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveTab((prev) =>
+                    prev === "preview" ? "code" : "preview"
+                  )
+                }
+                className="nb-btn flex items-center gap-2 bg-white px-3.5 py-2 text-sm font-bold text-black hover:-translate-y-0.5 active:scale-[0.97]"
+              >
+                {activeTab === "preview" ? (
+                  <>
+                    <Code2 aria-hidden="true" className="h-4 w-4" />
+                    <span>View Code</span>
+                  </>
+                ) : (
+                  <>
+                    <Play aria-hidden="true" className="h-4 w-4" />
+                    <span>Live Preview</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="nb-btn flex items-center gap-2 bg-white px-3.5 py-2 text-sm font-bold text-black hover:-translate-y-0.5 active:scale-[0.97]"
+              >
+                {copied ? (
+                  <>
+                    <Check aria-hidden="true" className="h-4 w-4" />
+                    <span>Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy aria-hidden="true" className="h-4 w-4" />
+                    <span>Copy HTML</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsExpanded(false)}
+                aria-label="Close expanded preview"
+                className="nb-btn flex items-center gap-1.5 bg-[#FF6B6B] px-3.5 py-2 text-sm font-bold text-black hover:-translate-y-0.5 active:scale-[0.97]"
+              >
+                <X aria-hidden="true" className="h-4 w-4" />
+                <span>Close</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-hidden p-4">
+            {activeTab === "preview" && htmlCode ? (
+              <iframe
+                key={`expanded-${sandboxKey}`}
+                title={`${sandbox?.title || "Chalk2Lab"} — Expanded Preview`}
+                srcDoc={htmlCode}
+                sandbox="allow-scripts"
+                className="h-full w-full border-[3px] border-black bg-[#fffdf5]"
+              />
+            ) : (
+              <div className="h-full overflow-auto border-[3px] border-black bg-[#111827] p-4">
+                <pre className="font-mono-tech text-xs leading-relaxed whitespace-pre-wrap break-words text-[#f8fafc]">
+                  <code>{htmlCode}</code>
+                </pre>
+              </div>
+            )}
+          </div>
+        </div>
+      </dialog>
+    </>
+  );
+}

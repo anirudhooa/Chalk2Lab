@@ -1,0 +1,196 @@
+@import "tailwindcss";
+
+:root {
+  --color-bg: #fffdf5;
+  --color-surface: #ffffff;
+  --color-fg: #000000;
+  --color-ink-muted: #262626;
+  --color-accent: #ffc53d;
+  --color-sports: #ff6b6b;
+  --color-academic: #4ecdc4;
+  --color-cultural: #a78bfa;
+  --color-tech: #22c55e;
+  --color-social: #f59e0b;
+  --color-workshop: #ec4899;
+
+  --space-xs: 0.5rem;
+  --space-s: 1rem;
+  --space-m: 1.5rem;
+  --space-l: 2rem;
+  --space-xl: 3rem;
+
+  --shadow-hard: 6px 6px 0 #000000;
+  --ease-bulletin: cubic-bezier(0.23, 1, 0.32, 1);
+
+  color-scheme: light;
+  caret-color: var(--color-fg);
+  scrollbar-color: #000000 #f0ede2;
+}
+
+@supports not (scrollbar-color: auto) {
+  *::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+  *::-webkit-scrollbar-track {
+    background: #f0ede2;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: #000000;
+    border: 2px solid #f0ede2;
+  }
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+  background-color: var(--color-bg);
+  color: var(--color-fg);
+  font-family: "Satoshi", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-fg);
+}
+
+.font-display {
+  font-family: "Clash Display", "Satoshi", sans-serif;
+}
+
+.font-mono-tech {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Neo-Brutalist surface & signature hard shadow */
+.nb-card {
+  background-color: var(--color-surface);
+  border: 3px solid var(--color-fg);
+  border-radius: 0;
+  box-shadow: var(--shadow-hard);
+}
+
+.nb-card-hover {
+  transition: transform 150ms var(--ease-bulletin);
+}
+
+.nb-card-hover:hover {
+  transform: translateY(-4px);
+}
+
+.nb-card-hover:focus-within {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Neo-Brutalist pill & button state matrix */
+.nb-btn {
+  border: 3px solid var(--color-fg);
+  border-radius: 0;
+  min-height: 44px;
+  transition:
+    transform 150ms var(--ease-bulletin),
+    background-color 150ms var(--ease-bulletin);
+}
+
+.nb-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.nb-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.nb-btn:disabled {
+  cursor: not-allowed;
+  background-color: #e5e5e5 !important;
+  color: #525252 !important;
+  box-shadow: none !important;
+}
+
+.nb-btn-selected {
+  background-color: var(--color-accent);
+  color: var(--color-fg);
+  box-shadow: var(--shadow-hard);
+}
+
+.nb-input {
+  background-color: var(--color-surface);
+  color: var(--color-fg);
+  border: 3px solid var(--color-fg);
+  border-radius: 0;
+  box-shadow: var(--shadow-hard);
+  min-height: 46px;
+}
+
+/* Accessible high-contrast Amber-9 focus ring */
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.nb-input:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Accessible visually hidden utility */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Active tab indicator (shape + amber fill, never color alone) */
+[role="tab"] {
+  position: relative;
+}
+
+[role="tab"][aria-selected="true"] {
+  background-color: var(--color-accent);
+  box-shadow: 4px 4px 0 #000000;
+}
+
+/* Gemini-style padded Neo-Brutalist preview dialog */
+.nb-dialog {
+  width: min(92vw, 1380px);
+  height: 88vh;
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  border: 3px solid #000000;
+  border-radius: 0;
+  box-shadow: 8px 8px 0 #000000;
+  background-color: var(--color-bg);
+  color: var(--color-fg);
+}
+
+.nb-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
