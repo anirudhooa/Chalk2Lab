@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, X } from "lucide-react";
 import { CapturePanel } from "./components/CapturePanel";
+import { FloatingConceptCapsule } from "./components/FloatingConceptCapsule";
 import { SandboxViewer } from "./components/SandboxViewer";
 import { TweakBar } from "./components/TweakBar";
+import { DEMO_1_SANDBOX } from "./demo1Preview";
 import {
   compileSourceFile,
   compileTextSource,
@@ -22,14 +24,20 @@ function formatBytes(bytes: number): string {
 }
 
 export function App() {
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(
+    "/samples/bubble-sort.jpg"
+  );
   const [docPreview, setDocPreview] = useState<DocumentPreviewMeta | null>(
     null
   );
-  const [activeFileName, setActiveFileName] = useState<string | null>(null);
-  const [activeSampleId, setActiveSampleId] = useState<string | null>(null);
-  const [sandbox, setSandbox] = useState<SandboxPayload | null>(null);
-  const [sandboxVersion, setSandboxVersion] = useState(0);
+  const [activeFileName, setActiveFileName] = useState<string | null>(
+    "bubble-sort.jpg"
+  );
+  const [activeSampleId, setActiveSampleId] = useState<string | null>(
+    "bubble-sort"
+  );
+  const [sandbox, setSandbox] = useState<SandboxPayload | null>(DEMO_1_SANDBOX);
+  const [sandboxVersion, setSandboxVersion] = useState(1);
   const [phase, setPhase] = useState<PipelinePhase>("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -275,6 +283,13 @@ export function App() {
           </div>
         </main>
       </div>
+
+      {sandbox && (
+        <FloatingConceptCapsule
+          sandbox={sandbox}
+          sandboxVersion={sandboxVersion}
+        />
+      )}
     </div>
   );
 }

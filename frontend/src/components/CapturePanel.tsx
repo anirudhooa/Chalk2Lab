@@ -1,4 +1,6 @@
 import {
+  useEffect,
+  useId,
   useRef,
   useState,
   type ChangeEvent,
@@ -6,7 +8,15 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
-import { Camera, FileText, ImagePlus, Sparkles, Upload } from "lucide-react";
+import {
+  Camera,
+  ChevronDown,
+  ChevronUp,
+  FileText,
+  ImagePlus,
+  Sparkles,
+  Upload,
+} from "lucide-react";
 import type {
   DocumentPreviewMeta,
   SamplePreset,
@@ -41,15 +51,6 @@ export const DEMO_SAMPLES: SamplePreset[] = [
     fileName: "fsm.jpg",
     description: "3-state binary mod-3 recognizer graph with transitions",
   },
-];
-
-const CONTROL_CHIP_COLORS = [
-  "#4ECDC4",
-  "#22C55E",
-  "#A78BFA",
-  "#F59E0B",
-  "#EC4899",
-  "#FF6B6B",
 ];
 
 const ACCEPTED_EXTENSIONS = new Set([
@@ -101,6 +102,18 @@ export function CapturePanel({
   const [isDragging, setIsDragging] = useState(false);
   const [inputMode, setInputMode] = useState<"file" | "text">("file");
   const [pastedText, setPastedText] = useState("");
+  const [isInputCollapsed, setIsInputCollapsed] = useState(false);
+  const [isPresetsCollapsed, setIsPresetsCollapsed] = useState(false);
+  const inputBodyId = useId();
+  const presetsBodyId = useId();
+
+  const hasSandbox = Boolean(sandbox);
+  useEffect(() => {
+    if (hasSandbox) {
+      setIsInputCollapsed(true);
+      setIsPresetsCollapsed(true);
+    }
+  }, [hasSandbox]);
 
   const handleFilePicked = (file: File | undefined) => {
     if (!file) return;
@@ -184,19 +197,50 @@ export function CapturePanel({
         aria-labelledby="capture-heading"
         className="nb-card flex flex-col gap-4 p-5"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-black pb-3">
-          <h2
-            id="capture-heading"
-            className="font-display text-2xl leading-tight font-bold text-black"
+        <div
+          className={`flex flex-nowrap items-center justify-between gap-3 ${
+            isInputCollapsed ? "" : "border-b-[3px] border-black pb-3"
+          }`}
+        >
+          <div className="min-w-0 flex-1">
+            <h2
+              id="capture-heading"
+              className="font-display text-xl leading-tight font-bold text-black sm:text-2xl"
+            >
+              1. Board &amp; Doc Input
+            </h2>
+            {activeFileName && (
+              <span className="font-mono-tech mt-1 inline-block max-w-full truncate border-[2px] border-black bg-[#fffdf5] px-2 py-0.5 text-xs font-bold text-black">
+                {activeFileName}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            aria-expanded={!isInputCollapsed}
+            aria-controls={inputBodyId}
+            aria-label={
+              isInputCollapsed
+                ? "Expand Board & Doc Input"
+                : "Collapse Board & Doc Input"
+            }
+            onClick={() => setIsInputCollapsed((prev) => !prev)}
+            className="nb-btn flex min-h-[34px] shrink-0 items-center gap-1 bg-[#fffdf5] px-2.5 py-1 text-xs font-bold text-black uppercase hover:-translate-y-0.5 active:scale-[0.97]"
           >
-            1. Board &amp; Doc Input
-          </h2>
-          {activeFileName && (
-            <span className="font-mono-tech max-w-[180px] truncate border-[2px] border-black bg-[#fffdf5] px-2 py-0.5 text-xs font-bold text-black">
-              {activeFileName}
-            </span>
-          )}
+            <span>{isInputCollapsed ? "Expand" : "Hide"}</span>
+            {isInputCollapsed ? (
+              <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronUp aria-hidden="true" className="h-3.5 w-3.5" />
+            )}
+          </button>
         </div>
+
+        <div
+          id={inputBodyId}
+          hidden={isInputCollapsed}
+          className="flex flex-col gap-4"
+        >
 
         {/* Mode Switcher: File/Photo vs Paste Text */}
         <div
@@ -386,6 +430,7 @@ export function CapturePanel({
             </button>
           </form>
         )}
+        </div>
       </section>
 
       {/* 2. Demo Presets (Bulletin Filter Pills Pattern) */}
@@ -393,19 +438,46 @@ export function CapturePanel({
         aria-labelledby="samples-heading"
         className="nb-card flex flex-col gap-3 p-5"
       >
-        <div className="flex items-center justify-between gap-2 border-b-[3px] border-black pb-3">
+        <div
+          className={`flex flex-nowrap items-center justify-between gap-3 ${
+            isPresetsCollapsed ? "" : "border-b-[3px] border-black pb-3"
+          }`}
+        >
           <h2
             id="samples-heading"
-            className="font-display text-2xl leading-tight font-bold text-black"
+            className="font-display min-w-0 flex-1 text-xl leading-tight font-bold text-black sm:text-2xl"
           >
             2. Demo Presets
           </h2>
-          <span className="text-xs font-bold tracking-wide text-black uppercase">
-            1-Click Compile
-          </span>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="hidden text-xs font-bold tracking-wide text-black uppercase sm:inline">
+              1-Click Compile
+            </span>
+            <button
+              type="button"
+              aria-expanded={!isPresetsCollapsed}
+              aria-controls={presetsBodyId}
+              aria-label={
+                isPresetsCollapsed
+                  ? "Expand Demo Presets"
+                  : "Collapse Demo Presets"
+              }
+              onClick={() => setIsPresetsCollapsed((prev) => !prev)}
+              className="nb-btn flex min-h-[34px] shrink-0 items-center gap-1 bg-[#fffdf5] px-2.5 py-1 text-xs font-bold text-black uppercase hover:-translate-y-0.5 active:scale-[0.97]"
+            >
+              <span>{isPresetsCollapsed ? "Expand" : "Hide"}</span>
+              {isPresetsCollapsed ? (
+                <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronUp aria-hidden="true" className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </div>
         </div>
 
         <div
+          id={presetsBodyId}
+          hidden={isPresetsCollapsed}
           role="group"
           aria-label="Demo whiteboard presets"
           className="flex flex-col gap-3"
@@ -447,63 +519,6 @@ export function CapturePanel({
             );
           })}
         </div>
-      </section>
-
-      {/* 3. Extracted Concept Card */}
-      <section
-        aria-labelledby="concept-heading"
-        className="nb-card flex flex-col gap-3 p-5"
-      >
-        <h2
-          id="concept-heading"
-          className="font-display border-b-[3px] border-black pb-3 text-2xl leading-tight font-bold text-black"
-        >
-          3. Extracted Concept
-        </h2>
-
-        {sandbox ? (
-          <div className="flex flex-col gap-3">
-            <div>
-              <h3 className="font-display text-2xl leading-tight font-bold text-black">
-                {sandbox.title}
-              </h3>
-              <p className="mt-1.5 text-[15px] leading-relaxed text-[#262626]">
-                {sandbox.concept_summary}
-              </p>
-            </div>
-
-            {sandbox.controls_included.length > 0 && (
-              <div>
-                <div className="mb-2 text-xs font-bold tracking-wide text-black uppercase">
-                  Controls Synthesized
-                </div>
-                <ul className="flex flex-wrap gap-2">
-                  {sandbox.controls_included.map((ctrl, idx) => (
-                    <li
-                      key={ctrl}
-                      style={{
-                        backgroundColor:
-                          CONTROL_CHIP_COLORS[idx % CONTROL_CHIP_COLORS.length],
-                      }}
-                      className="border-[2px] border-black px-2.5 py-1 text-xs font-bold text-black"
-                    >
-                      {ctrl}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div
-            role="status"
-            aria-live="polite"
-            className="border-[3px] border-dashed border-black bg-[#fffdf5] p-4 text-[15px] text-[#262626]"
-          >
-            Upload a board photo, PDF, PPTX, or paste text to extract the
-            concept and synthesized simulator controls.
-          </div>
-        )}
       </section>
     </aside>
   );
